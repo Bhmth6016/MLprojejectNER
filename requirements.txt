@@ -1,0 +1,26 @@
+# Modelos y datos
+transformers
+datasets
+accelerate
+tokenizers
+sentencepiece
+huggingface_hub
+
+# Evaluación
+seqeval
+scikit-learn
+numpy
+pandas
+
+# LLM local (cliente de Ollama)
+ollama
+
+# Medición de costo computacional
+psutil
+nvidia-ml-py
+
+# Utilidades, gráficas y notebooks en VS Code
+tqdm
+matplotlib
+pyyaml
+ipykernel
