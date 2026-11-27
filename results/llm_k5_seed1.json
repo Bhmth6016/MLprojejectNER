@@ -1,0 +1,98 @@
+{
+  "sistema": "Qwen2.5-7B",
+  "config": {
+    "n_train": 5,
+    "k_shots": 5,
+    "seed": 1,
+    "modelo": "qwen2.5:7b-instruct-q4_K_M",
+    "num_ctx": 4096,
+    "n_eval": 200
+  },
+  "env": {
+    "torch": "2.11.0+cu128",
+    "ollama_model": "qwen2.5:7b-instruct-q4_K_M"
+  },
+  "cost": {
+    "train_seconds": 0.0,
+    "infer_seconds_per_sentence": 12.947751225233079,
+    "peak_gpu_gb": null,
+    "prompt_tokens_evaluados_media": 524.64,
+    "output_tokens_media": 247.515
+  },
+  "subset": {
+    "precision": 0.6895074946466809,
+    "recall": 0.7139689578713969,
+    "f1": 0.7015250544662309,
+    "per_class": {
+      "LOC": {
+        "precision": 0.7355371900826446,
+        "recall": 0.689922480620155,
+        "f1-score": 0.7120000000000001,
+        "support": 129
+      },
+      "MISC": {
+        "precision": 0.15254237288135594,
+        "recall": 0.21428571428571427,
+        "f1-score": 0.17821782178217824,
+        "support": 42
+      },
+      "ORG": {
+        "precision": 0.7419354838709677,
+        "recall": 0.71875,
+        "f1-score": 0.7301587301587302,
+        "support": 192
+      },
+      "PER": {
+        "precision": 0.8514851485148515,
+        "recall": 0.9772727272727273,
+        "f1-score": 0.91005291005291,
+        "support": 88
+      },
+      "micro avg": {
+        "precision": 0.6895074946466809,
+        "recall": 0.7139689578713969,
+        "f1-score": 0.7015250544662309,
+        "support": 451
+      },
+      "macro avg": {
+        "precision": 0.620375048837455,
+        "recall": 0.6500577305446491,
+        "f1-score": 0.6326073654984546,
+        "support": 451
+      },
+      "weighted avg": {
+        "precision": 0.7065928673042368,
+        "recall": 0.7139689578713969,
+        "f1-score": 0.7086658110642656,
+        "support": 451
+      }
+    }
+  },
+  "calidad_salida": {
+    "json_invalidos": 1,
+    "entidades_predichas": 488,
+    "entidades_no_alineadas": 21
+  },
+  "muestra": [
+    {
+      "oracion": "-",
+      "respuesta": "{\"entidades\": []}",
+      "gold": []
+    },
+    {
+      "oracion": "-",
+      "respuesta": "{\"entidades\": []}",
+      "gold": []
+    },
+    {
+      "oracion": "Según el regidor , el compromiso de la Junta era resolver la situación en quince días , pero \" es evidente \" que no se ha solucionado por lo que ha demandado \" acortar al máximo los plazos \" para evitar que aparezcan nuevos conflictos sociales .",
+      "respuesta": "{\"entidades\": [{\"texto\": \"regidor\", \"tipo\": \"PER\"}, {\"texto\": \"Junta\", \"tipo\": \"ORG\"}]}",
+      "gold": [
+        {
+          "texto": "Junta",
+          "tipo": "ORG"
+        }
+      ]
+    }
+  ]
+}

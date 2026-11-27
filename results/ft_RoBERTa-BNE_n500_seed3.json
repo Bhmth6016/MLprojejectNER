@@ -1,0 +1,121 @@
+{
+  "sistema": "RoBERTa-BNE",
+  "config": {
+    "n_train": 500,
+    "n_solicitado": 500,
+    "seed": 3,
+    "epochs": 5,
+    "lr": 5e-05,
+    "batch": 16,
+    "max_len": 256,
+    "hf_model": "IsGarrido/roberta-base-bne"
+  },
+  "env": {
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "torch": "2.11.0+cu128",
+    "transformers": "5.23.0"
+  },
+  "cost": {
+    "train_seconds": 28.706812858581543,
+    "infer_seconds_per_sentence": 0.0018502042414565265,
+    "peak_gpu_gb": 3.335506944
+  },
+  "full": {
+    "precision": 0.7784640171858217,
+    "recall": 0.8163897493663756,
+    "f1": 0.7969759450171822,
+    "per_class": {
+      "LOC": {
+        "precision": 0.8543388429752066,
+        "recall": 0.7643253234750462,
+        "f1-score": 0.806829268292683,
+        "support": 1082
+      },
+      "MISC": {
+        "precision": 0.4063745019920319,
+        "recall": 0.6,
+        "f1-score": 0.4845605700712589,
+        "support": 340
+      },
+      "ORG": {
+        "precision": 0.7774869109947644,
+        "recall": 0.8497854077253219,
+        "f1-score": 0.8120300751879698,
+        "support": 1398
+      },
+      "PER": {
+        "precision": 0.9366391184573003,
+        "recall": 0.9302325581395349,
+        "f1-score": 0.9334248455730954,
+        "support": 731
+      },
+      "micro avg": {
+        "precision": 0.7784640171858217,
+        "recall": 0.8163897493663756,
+        "f1-score": 0.7969759450171822,
+        "support": 3551
+      },
+      "macro avg": {
+        "precision": 0.7437098436048258,
+        "recall": 0.7860858223349757,
+        "f1-score": 0.7592111897812517,
+        "support": 3551
+      },
+      "weighted avg": {
+        "precision": 0.7981334429567535,
+        "recall": 0.8163897493663756,
+        "f1-score": 0.8040809544758168,
+        "support": 3551
+      }
+    }
+  },
+  "subset": {
+    "precision": 0.757201646090535,
+    "recall": 0.8159645232815964,
+    "f1": 0.7854855923159016,
+    "per_class": {
+      "LOC": {
+        "precision": 0.8532110091743119,
+        "recall": 0.7209302325581395,
+        "f1-score": 0.7815126050420168,
+        "support": 129
+      },
+      "MISC": {
+        "precision": 0.3384615384615385,
+        "recall": 0.5238095238095238,
+        "f1-score": 0.411214953271028,
+        "support": 42
+      },
+      "ORG": {
+        "precision": 0.7636363636363637,
+        "recall": 0.875,
+        "f1-score": 0.8155339805825242,
+        "support": 192
+      },
+      "PER": {
+        "precision": 0.9239130434782609,
+        "recall": 0.9659090909090909,
+        "f1-score": 0.9444444444444444,
+        "support": 88
+      },
+      "micro avg": {
+        "precision": 0.757201646090535,
+        "recall": 0.8159645232815964,
+        "f1-score": 0.7854855923159016,
+        "support": 451
+      },
+      "macro avg": {
+        "precision": 0.7198054886876187,
+        "recall": 0.7714122118191885,
+        "f1-score": 0.7381764958350034,
+        "support": 451
+      },
+      "weighted avg": {
+        "precision": 0.7809359965479815,
+        "recall": 0.8159645232815964,
+        "f1-score": 0.7933033025959181,
+        "support": 451
+      }
+    }
+  }
+}
