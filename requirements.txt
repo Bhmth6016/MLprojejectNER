@@ -1,26 +1,20 @@
-# Modelos y datos
-transformers
-datasets
-accelerate
-tokenizers
-sentencepiece
-huggingface_hub
-
-# Evaluación
-seqeval
-scikit-learn
+# Dependencias (rangos mínimos). Las versiones exactas con las que se obtuvieron los resultados
+# las escribe el cuaderno en requirements.lock.txt y results/entorno.json: súbelos al repositorio.
 numpy
 pandas
-
-# LLM local (cliente de Ollama)
-ollama
-
-# Medición de costo computacional
-psutil
-nvidia-ml-py
-
-# Utilidades, gráficas y notebooks en VS Code
-tqdm
+scipy
+scikit-learn
 matplotlib
-pyyaml
-ipykernel
+jinja2            # df.to_latex
+tqdm
+datasets
+seqeval
+torch
+transformers
+huggingface_hub
+accelerate
+peft              # LoRA / QLoRA
+bitsandbytes      # cuantización a 4 bits (requiere GPU CUDA; sin ella se usa LoRA sin cuantizar)
+ollama            # cliente Python; además hace falta el servidor Ollama y `ollama pull <modelo>`
+jupyter
+pytest            # tests/
