@@ -1,0 +1,4 @@
+sistema,corridas,json_invalidos,errores_api,entidades_predichas,no_alineadas,% no alineadas,tokens_prompt_media,tokens_prompt_max
+Qwen2.5-7B,10,4,1,38460,1238,3.218928757150286,1441.9052735662492,3007
+Qwen2.5-7B [RAG k=20],3,2,0,11601,411,3.542798034652185,2665.359481432652,3823
+Qwen2.5-7B [RAG k=5],3,1,0,11446,352,3.0753101520181723,814.7328059767084,1654
