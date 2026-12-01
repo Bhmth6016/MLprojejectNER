@@ -1,7 +1,0 @@
-partición,corte (subpalabras),oraciones,truncadas,% truncadas,palabras descartadas,uso en el experimento
-train,128,8323,27,0.3244022588009131,2342,
-train,256,8323,6,0.07208939084464737,1531,MAX_LEN (entrenamiento)
-train,512,8323,2,0.024029796948215786,1217,
-test,128,1517,5,0.3295978905735003,135,
-test,256,1517,1,0.06591957811470006,23,
-test,512,1517,0,0.0,0,TEST_MAX_LEN (inferencia)

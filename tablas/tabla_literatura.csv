@@ -1,3 +1,0 @@
-modelo,referencia,F1_min,F1_max,"este trabajo (completo, N=train)",este trabajo (test_clean),comprobación
-BETO (cased),Cañete et al. (2020),0.86,0.89,0.8800557880055788,0.8742109314857582,"dentro del rango ±0,02"
-RoBERTa-BNE / MarIA (base),Gutiérrez-Fandiño et al. (2022),0.87,0.9,0.8861538461538462,0.8803458391230508,"dentro del rango ±0,02"
