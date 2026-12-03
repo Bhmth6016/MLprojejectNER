@@ -1,9 +1,9 @@
 {
   "python": "3.13.12",
   "plataforma": "Windows-11-10.0.26300-SP0",
-  "gpu": "cpu",
+  "gpu": "NVIDIA GeForce RTX 2060 SUPER",
   "paquetes": {
-    "torch": "2.15.0",
+    "torch": "2.11.0+cu128",
     "transformers": "5.25.0",
     "datasets": "5.2.0",
     "seqeval": "1.2.2",

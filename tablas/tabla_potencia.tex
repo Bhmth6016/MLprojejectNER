@@ -1,0 +1,48 @@
+\begin{tabular}{lrrrr}
+\toprule
+comparación & EE de la diferencia & diferencia mínima detectable (n=1374) & diferencia mínima detectable (n=200) & oraciones necesarias para Δ=0.02 \\
+\midrule
+BETO (N=5) − Qwen2.5-7B (N=5) & 0.0682 & 0.1910 & 0.5006 & 125280 \\
+BETO (N=10) − Qwen2.5-7B (N=10) & 0.0230 & 0.0646 & 0.1692 & 14315 \\
+BETO (N=20) − Qwen2.5-7B (N=20) & 0.0194 & 0.0543 & 0.1423 & 10122 \\
+BETO (N=100) − Qwen2.5-7B [RAG k=5] (N=100) & 0.0109 & 0.0305 & 0.0798 & 3187 \\
+BETO (N=100) − Qwen2.5-7B [RAG k=20] (N=100) & 0.0105 & 0.0294 & 0.0770 & 2964 \\
+BETO (N=5) − Llama3.1-8B (N=5) & 0.0657 & 0.1840 & 0.4823 & 116285 \\
+BETO (N=10) − Llama3.1-8B (N=10) & 0.0211 & 0.0590 & 0.1547 & 11964 \\
+BETO (N=20) − Llama3.1-8B (N=20) & 0.0185 & 0.0517 & 0.1355 & 9182 \\
+BETO (N=100) − Llama3.1-8B [RAG k=5] (N=100) & 0.0091 & 0.0256 & 0.0671 & 2253 \\
+BETO (N=100) − Llama3.1-8B [RAG k=20] (N=100) & 0.0088 & 0.0247 & 0.0648 & 2101 \\
+BETO (N=5) − Mistral-7B (N=5) & 0.1293 & 0.3622 & 0.9494 & 450635 \\
+BETO (N=10) − Mistral-7B (N=10) & 0.0189 & 0.0530 & 0.1389 & 9649 \\
+BETO (N=20) − Mistral-7B (N=20) & 0.0146 & 0.0409 & 0.1072 & 5749 \\
+BETO (N=100) − Mistral-7B [RAG k=5] (N=100) & 0.0172 & 0.0482 & 0.1263 & 7970 \\
+BETO (N=100) − Mistral-7B [RAG k=20] (N=100) & 0.0152 & 0.0427 & 0.1119 & 6263 \\
+RoBERTa-BNE (N=5) − Qwen2.5-7B (N=5) & 0.0576 & 0.1613 & 0.4227 & 89325 \\
+RoBERTa-BNE (N=10) − Qwen2.5-7B (N=10) & 0.0531 & 0.1488 & 0.3899 & 76017 \\
+RoBERTa-BNE (N=20) − Qwen2.5-7B (N=20) & 0.0458 & 0.1282 & 0.3361 & 56495 \\
+RoBERTa-BNE (N=100) − Qwen2.5-7B [RAG k=5] (N=100) & 0.0105 & 0.0295 & 0.0773 & 2987 \\
+RoBERTa-BNE (N=100) − Qwen2.5-7B [RAG k=20] (N=100) & 0.0098 & 0.0274 & 0.0719 & 2586 \\
+RoBERTa-BNE (N=5) − Llama3.1-8B (N=5) & 0.0547 & 0.1534 & 0.4020 & 80812 \\
+RoBERTa-BNE (N=10) − Llama3.1-8B (N=10) & 0.0495 & 0.1388 & 0.3637 & 66130 \\
+RoBERTa-BNE (N=20) − Llama3.1-8B (N=20) & 0.0448 & 0.1255 & 0.3290 & 54118 \\
+RoBERTa-BNE (N=100) − Llama3.1-8B [RAG k=5] (N=100) & 0.0111 & 0.0311 & 0.0814 & 3313 \\
+RoBERTa-BNE (N=100) − Llama3.1-8B [RAG k=20] (N=100) & 0.0109 & 0.0305 & 0.0800 & 3200 \\
+RoBERTa-BNE (N=5) − Mistral-7B (N=5) & 0.1233 & 0.3456 & 0.9058 & 410202 \\
+RoBERTa-BNE (N=10) − Mistral-7B (N=10) & 0.0299 & 0.0838 & 0.2196 & 24120 \\
+RoBERTa-BNE (N=20) − Mistral-7B (N=20) & 0.0368 & 0.1031 & 0.2701 & 36483 \\
+RoBERTa-BNE (N=100) − Mistral-7B [RAG k=5] (N=100) & 0.0175 & 0.0490 & 0.1283 & 8234 \\
+RoBERTa-BNE (N=100) − Mistral-7B [RAG k=20] (N=100) & 0.0194 & 0.0542 & 0.1421 & 10103 \\
+BETO-LoRA (N=20) − BETO (N=20) & 0.0081 & 0.0227 & 0.0594 & 1764 \\
+BETO-LoRA (N=100) − BETO (N=100) & 0.0082 & 0.0230 & 0.0602 & 1811 \\
+BETO-LoRA (N=500) − BETO (N=500) & 0.0047 & 0.0132 & 0.0345 & 596 \\
+BETO+pista (N=20) − BETO (N=20) & 0.0105 & 0.0293 & 0.0768 & 2952 \\
+BETO+pista (N=100) − BETO (N=100) & 0.0056 & 0.0158 & 0.0413 & 853 \\
+BETO+pista (N=500) − BETO (N=500) & 0.0041 & 0.0115 & 0.0302 & 457 \\
+RoBERTa-BNE-LoRA (N=20) − RoBERTa-BNE (N=20) & 0.0377 & 0.1056 & 0.2768 & 38314 \\
+RoBERTa-BNE-LoRA (N=100) − RoBERTa-BNE (N=100) & 0.0064 & 0.0180 & 0.0471 & 1109 \\
+RoBERTa-BNE-LoRA (N=500) − RoBERTa-BNE (N=500) & 0.0073 & 0.0204 & 0.0535 & 1431 \\
+RoBERTa-BNE+pista (N=20) − RoBERTa-BNE (N=20) & 0.0458 & 0.1283 & 0.3364 & 56570 \\
+RoBERTa-BNE+pista (N=100) − RoBERTa-BNE (N=100) & 0.0093 & 0.0260 & 0.0680 & 2314 \\
+RoBERTa-BNE+pista (N=500) − RoBERTa-BNE (N=500) & 0.0047 & 0.0131 & 0.0344 & 592 \\
+\bottomrule
+\end{tabular}

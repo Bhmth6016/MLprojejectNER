@@ -18,3 +18,5 @@ bitsandbytes      # cuantización a 4 bits (requiere GPU CUDA; sin ella se usa L
 ollama            # cliente Python; además hace falta el servidor Ollama y `ollama pull <modelo>`
 jupyter
 pytest            # tests/
+
+# Para instalar PyTorch con CUDA en una GPU NVIDIA, usa requirements-gpu.txt.

@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+sistema & corridas & json\_invalidos & errores\_api & entidades\_predichas & no\_alineadas & \% no alineadas & tokens\_prompt\_media & tokens\_prompt\_max \\
+\midrule
+Llama3.1-8B & 10 & 17 & 0 & 37730 & 1330 & 3.53 & 1424.44 & 2961 \\
+Llama3.1-8B [RAG k=20] & 3 & 3 & 0 & 10959 & 358 & 3.27 & 2648.49 & 3751 \\
+Llama3.1-8B [RAG k=5] & 3 & 1 & 0 & 11343 & 348 & 3.07 & 809.98 & 1587 \\
+Mistral-7B & 10 & 106 & 0 & 25438 & 4108 & 16.15 & 1673.94 & 3462 \\
+Mistral-7B [RAG k=20] & 3 & 116 & 0 & 6765 & 1567 & 23.16 & 3115.89 & 4443 \\
+Mistral-7B [RAG k=5] & 3 & 1 & 0 & 5674 & 428 & 7.54 & 940.63 & 1887 \\
+Qwen2.5-7B & 10 & 4 & 1 & 38460 & 1238 & 3.22 & 1441.91 & 3007 \\
+Qwen2.5-7B [RAG k=20] & 3 & 1 & 0 & 11671 & 399 & 3.42 & 2665.36 & 3823 \\
+Qwen2.5-7B [RAG k=5] & 3 & 1 & 0 & 11490 & 354 & 3.08 & 814.73 & 1654 \\
+\bottomrule
+\end{tabular}

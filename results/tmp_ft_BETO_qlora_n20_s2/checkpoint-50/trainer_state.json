@@ -1,0 +1,61 @@
+{
+  "best_global_step": 50,
+  "best_metric": 0.42754898509914346,
+  "best_model_checkpoint": "results\\tmp_ft_BETO_qlora_n20_s2\\checkpoint-50",
+  "epoch": 25.0,
+  "eval_steps": 50,
+  "global_step": 50,
+  "is_hyper_param_search": false,
+  "is_local_process_zero": true,
+  "is_world_process_zero": true,
+  "log_history": [
+    {
+      "epoch": 25.0,
+      "grad_norm": 0.42136120796203613,
+      "learning_rate": 0.0009769503546099292,
+      "loss": 0.8325385284423829,
+      "step": 50
+    },
+    {
+      "epoch": 25.0,
+      "eval_f1": 0.42754898509914346,
+      "eval_loss": 0.38202187418937683,
+      "eval_precision": 0.43546845124282985,
+      "eval_recall": 0.41991242221710073,
+      "eval_runtime": 83.9467,
+      "eval_samples_per_second": 22.812,
+      "eval_steps_per_second": 0.715,
+      "step": 50
+    }
+  ],
+  "logging_steps": 50,
+  "max_steps": 600,
+  "num_input_tokens_seen": 0,
+  "num_train_epochs": 300,
+  "save_steps": 50,
+  "stateful_callbacks": {
+    "EarlyStoppingCallback": {
+      "args": {
+        "early_stopping_patience": 3,
+        "early_stopping_threshold": 0.0
+      },
+      "attributes": {
+        "early_stopping_patience_counter": 0
+      }
+    },
+    "TrainerControl": {
+      "args": {
+        "should_epoch_stop": false,
+        "should_evaluate": false,
+        "should_log": false,
+        "should_save": true,
+        "should_training_stop": false
+      },
+      "attributes": {}
+    }
+  },
+  "total_flos": 31875674911920.0,
+  "train_batch_size": 16,
+  "trial_name": null,
+  "trial_params": null
+}
