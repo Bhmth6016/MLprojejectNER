@@ -1,0 +1,339 @@
+
+
+
+
+
+
+
+
+
+
+
+
+\documentclass[conference]{IEEEtran}
+
+% ============================================================
+% Paquetes
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Bibliografía IEEE con Biber. Requiere Reff.bib en el mismo proyecto.
+\usepackage[backend=biber,style=ieee,sorting=none,maxbibnames=99]{biblatex}
+\addbibresource{Reff.bib}
+
+\sisetup{
+  output-decimal-marker = {.},
+  group-separator = {,},
+  group-minimum-digits = 4
+}
+
+\title{Fine-tuning de modelos Transformer frente a prompting con modelos de lenguaje de gran tamaño para el reconocimiento de entidades nombradas en español con pocos datos anotados}
+
+\author{
+  \IEEEauthorblockN{Yalim Villegas Polo}
+  \IEEEauthorblockA{
+    Universidad Nacional de Colombia\\
+    Sede de La Paz\\
+    Ingeniería Mecatrónica
+  }
+}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+% Resumen
+% ============================================================
+\begin{abstract}
+Se compara el ajuste fino (\textit{fine-tuning}) de BETO y RoBERTa-BNE con el \textit{prompting} de tres modelos de lenguaje de gran tamaño —Qwen2.5-7B, Llama-3.1-8B y Mistral-7B— para el reconocimiento de entidades nombradas (NER) en español sobre CoNLL-2002. Se estudia el efecto de la cantidad de ejemplos anotados mediante distintos tamaños de entrenamiento y se evalúa el desempeño sobre un subconjunto de prueba depurado (\texttt{test\_clean}) para controlar el solapamiento detectado entre entrenamiento y prueba. La evaluación utiliza F1 a nivel de entidad, intervalos de confianza mediante \textit{bootstrap} pareado y corrección de Holm para comparaciones múltiples.
+
+Con $N\leq20$, Qwen2.5-7B y Llama-3.1-8B superan a los modelos ajustados en varias comparaciones. Al aumentar $N$, el \textit{fine-tuning} mejora progresivamente: alcanza o supera los resultados \textit{zero-shot} alrededor de $N=50$, obtiene valores próximos a los mejores resultados de \textit{prompting} aleatorio en $N=100$ y los supera frente a las condiciones aleatorias evaluadas en $N=250$. Con $N=100$, la recuperación de demostraciones mediante BM25 produce resultados próximos a los del ajuste fino, aunque los contrastes no permiten afirmar equivalencia estadística. Con el corpus completo se obtienen F1 de 0.867 para BETO y 0.875 para RoBERTa-BNE.
+
+La inferencia de los modelos ajustados requiere aproximadamente 0.04 segundos por oración en el hardware evaluado, frente a tiempos mayores para los LLM, especialmente al utilizar recuperación de demostraciones. La frontera de Pareto favorece a las configuraciones de ajuste fino bajo la definición de coste computacional utilizada; sin embargo, este análisis no incorpora el coste de anotación ni representa todos los escenarios de despliegue. Los resultados muestran que la elección depende de la cantidad de datos disponibles, el volumen de inferencia y los recursos computacionales.
+\end{abstract}
+
+\begin{IEEEkeywords}
+reconocimiento de entidades nombradas, español, CoNLL-2002, \textit{fine-tuning}, \textit{prompting}, aprendizaje con pocos ejemplos, LoRA, recuperación de demostraciones.
+\end{IEEEkeywords}
+
+% ============================================================
+\section{Introducción}
+% ============================================================
+El reconocimiento de entidades nombradas (NER) consiste en localizar en un texto expresiones que designan personas, organizaciones, lugares u otras categorías y asignarles el tipo correspondiente. Es una tarea relevante para la extracción estructurada de información, la construcción de bases de conocimiento y los sistemas de búsqueda semántica \cite{seow2025ner}.
+
+Los modelos Transformer preentrenados han mejorado el desempeño de los sistemas de NER al proporcionar representaciones contextuales que pueden adaptarse a una tarea mediante entrenamiento supervisado. Para el español, BETO constituye una adaptación de BERT al idioma \cite{canete2020beto}, mientras que RoBERTa-BNE forma parte de la familia de modelos MarIA \cite{gutierrez2022maria}. Sin embargo, el ajuste fino requiere ejemplos anotados y su rendimiento puede variar considerablemente cuando el conjunto de entrenamiento es pequeño.
+
+Los modelos de lenguaje de gran tamaño (LLM) ofrecen una alternativa basada en instrucciones y ejemplos incluidos directamente en el contexto de entrada. Mediante \textit{prompting}, estos modelos pueden realizar tareas de extracción sin actualizar sus parámetros \cite{wang2025llm,zhao2025insner}. Esta posibilidad resulta atractiva cuando las anotaciones son escasas, aunque la inferencia puede ser más lenta y las respuestas generadas pueden presentar errores de formato o de delimitación.
+
+La comparación entre ambas estrategias exige controlar la cantidad de información anotada y evaluar tanto el desempeño como el coste computacional. En particular, no basta con comparar el F1 de un modelo ajustado con el de un LLM: también deben considerarse la selección de demostraciones, la variabilidad entre ejecuciones, el solapamiento entre particiones y la diferencia entre el coste inicial de entrenamiento y el coste repetido de inferencia.
+
+Este trabajo compara BETO y RoBERTa-BNE ajustados mediante \textit{fine-tuning} con Qwen2.5-7B, Llama-3.1-8B y Mistral-7B mediante \textit{prompting}. Además, estudia la recuperación de demostraciones con BM25, variantes de adaptación eficiente y el comportamiento de los errores por categoría. La evaluación principal se realiza sobre \texttt{test\_clean}, mientras que el conjunto de prueba completo se conserva como análisis complementario.
+
+Las contribuciones principales son: (i) una comparación de estrategias bajo diferentes cantidades de ejemplos anotados; (ii) el control explícito del solapamiento entre entrenamiento y prueba; (iii) el análisis de incertidumbre y comparaciones múltiples; y (iv) la evaluación conjunta del desempeño y del coste computacional observado.
+
+% ============================================================
+\section{Trabajo relacionado}
+% ============================================================
+\subsection{NER y modelos preentrenados}
+El NER evolucionó desde sistemas basados en reglas y atributos manuales hacia modelos neuronales y arquitecturas Transformer preentrenadas \cite{seow2025ner,gardazi2025bert}. En español, BETO \cite{canete2020beto} y RoBERTa-BNE, asociado con MarIA \cite{gutierrez2022maria}, constituyen alternativas preentrenadas para tareas de procesamiento del lenguaje. El corpus CoNLL-2002 es uno de los recursos de referencia para evaluar NER en español \cite{tjongkim2002conll}.
+
+\subsection{Aprendizaje con pocos datos}
+La reducción de la dependencia de anotaciones se ha abordado mediante aprendizaje semisupervisado, aprendizaje activo, métodos basados en prototipos y estrategias de enseñanza colaborativa \cite{yang2024uncertainty,taGuProto2024,coTea2024,moscato2024aldaner}. Por otra parte, LoRA y QLoRA buscan reducir los parámetros entrenables y los requerimientos de memoria durante la adaptación de modelos \cite{hu2022lora,dettmers2023qlora}.
+
+\subsection{Prompting y recuperación de demostraciones}
+Los LLM pueden realizar tareas de extracción mediante instrucciones y ejemplos en contexto \cite{wang2025llm,zhao2025insner}. La selección de demostraciones influye en el resultado, por lo que pueden utilizarse estrategias aleatorias o métodos de recuperación. En este trabajo se emplea BM25 como mecanismo de recuperación léxica \cite{robertson2009bm25}, dentro del marco general de generación aumentada por recuperación \cite{lewis2020rag}.
+
+% ============================================================
+\section{Pregunta de investigación e hipótesis}
+% ============================================================
+\subsection{Pregunta de investigación}
+Cuando se dispone de una cantidad limitada de ejemplos anotados y de recursos computacionales restringidos, ¿cómo varían el desempeño y el coste computacional del \textit{fine-tuning} de BETO y RoBERTa-BNE frente al \textit{prompting} de modelos de lenguaje de gran tamaño para el reconocimiento de entidades nombradas en español?
+
+\subsection{Hipótesis}
+\textbf{H1. Efecto de la cantidad de datos.} Con cantidades muy pequeñas de ejemplos anotados, algunos modelos de \textit{prompting} alcanzan un F1 superior al de los modelos ajustados. A medida que aumenta $N$, el \textit{fine-tuning} mejora su desempeño y alcanza o supera a las condiciones de \textit{prompting} evaluadas. El punto de cruce depende del modelo y de la estrategia de selección de demostraciones.
+
+\textbf{H2. Desempeño y coste computacional.} Los sistemas de \textit{fine-tuning} pueden ofrecer un compromiso favorable entre F1 y coste computacional, especialmente cuando el modelo ajustado se reutiliza para múltiples inferencias. Esta hipótesis se analiza mediante una frontera de Pareto construida con el tiempo de entrenamiento y el tiempo de inferencia medido sobre el conjunto de prueba. El análisis no incluye el coste de anotación.
+
+% ============================================================
+\section{Metodología}
+% ============================================================
+\subsection{Corpus y particiones}
+Se utiliza CoNLL-2002 en español, compuesto por noticias de la agencia EFE y anotado con el esquema BIO para cuatro categorías: persona (PER), organización (ORG), lugar (LOC) y miscelánea (MISC) \cite{tjongkim2002conll}. La distribución reportada después de la carga es de 8323 oraciones de entrenamiento, 1915 de validación y 1517 de prueba.
+
+Durante la inspección de las particiones se identificaron 143 oraciones compartidas entre entrenamiento y prueba. Para reducir el efecto de este solapamiento, se construyó \texttt{test\_clean}, con 1374 oraciones, que constituye el conjunto principal de evaluación. Los resultados sobre el test completo se consideran complementarios.
+
+\begin{table}[t]
+\centering
+\caption{Distribución de entidades por partición en CoNLL-2002 español.}
+\label{tab:corpus}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Partición & PER & LOC & ORG & MISC\\
+\midrule
+Entrenamiento & 4321 & 4914 & 7390 & 2173\\
+Validación & 1222 & 985 & 1700 & 445\\
+Prueba & 735 & 1084 & 1400 & 340\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Modelos evaluados}
+Se comparan dos familias de estrategias:
+
+\begin{itemize}
+  \item \textbf{Fine-tuning}: BETO (\texttt{dccuchile/bert-base-spanish-wwm-cased}) y RoBERTa-BNE.
+  \item \textbf{Prompting}: Qwen2.5-7B, Llama-3.1-8B y Mistral-7B, ejecutados localmente mediante Ollama.
+\end{itemize}
+
+Para el ajuste fino se consideran configuraciones de entrenamiento completo y adaptaciones eficientes. La variante con adaptadores se reporta como LoRA cuando no se aplica cuantización de la base. No se atribuyen a QLoRA resultados que no correspondan a una ejecución cuantizada verificada.
+
+\subsection{Tamaños de entrenamiento y demostraciones}
+Los modelos ajustados se entrenan con subconjuntos de $N\in\{5,10,20,50,100,250,500,1000,8323\}$ cuando la configuración está disponible. Para el \textit{prompting} se evalúan condiciones \textit{zero-shot} y configuraciones con demostraciones en contexto. Las condiciones aleatorias se reportan para los tamaños efectivamente ejecutados; no se extrapolan resultados a valores de $N$ que no fueron evaluados.
+
+En las condiciones RAG, las demostraciones se recuperan mediante BM25 desde un conjunto de 100 ejemplos. Se evalúan $k=5$ y $k=20$. Esta condición se distingue del muestreo aleatorio, ya que la selección de ejemplos depende de la similitud léxica con la oración de consulta.
+
+\subsection{Métricas}
+La métrica principal es el F1 a nivel de entidad, calculado mediante coincidencia exacta de límites y categoría. La precisión y la exhaustividad se utilizan para interpretar el comportamiento de los errores. Se reporta también F1 por tipo de entidad.
+
+\[
+P=\frac{TP}{TP+FP},\qquad
+R=\frac{TP}{TP+FN},\qquad
+F_1=2\frac{P\,R}{P+R}.
+\]
+
+Las estimaciones agregadas se presentan como media y desviación estándar entre semillas cuando hay repeticiones disponibles. La incertidumbre de las diferencias se estima mediante \textit{bootstrap} pareado sobre oraciones y semillas, con 10\,000 remuestreos. Para controlar el error por comparaciones múltiples se aplica el procedimiento de Holm. La familia estadística reportada comprende 84 contrastes.
+
+\subsection{Coste computacional}
+Se registran el tiempo de entrenamiento y el tiempo medio de inferencia por oración. Para el análisis de Pareto se utiliza el coste observado como suma del entrenamiento y una pasada de inferencia sobre el conjunto de prueba. Esta definición permite comparar el coste medido en el experimento, pero no incluye anotación, preparación de datos, energía, amortización del hardware ni el volumen de inferencias posterior al experimento.
+
+% ============================================================
+\section{Resultados}
+% ============================================================
+\subsection{Comparación principal sobre \texttt{test\_clean}}
+La Tabla~\ref{tab:main} resume los valores de F1 reportados sobre el conjunto depurado. El símbolo ``--'' indica que la configuración no fue ejecutada. Las cifras con desviación estándar corresponden a las repeticiones disponibles; para el corpus completo se dispone de una ejecución.
+
+\begin{table*}[t]
+\centering
+\caption{F1 en \texttt{test\_clean}. Media $\pm$ desviación estándar entre semillas cuando hay repeticiones.}
+\label{tab:main}
+\small
+\begin{tabular}{lccccc}
+\toprule
+$N$ o configuración & BETO & RoBERTa-BNE & Qwen2.5-7B & Llama-3.1-8B & Mistral-7B\\
+\midrule
+Zero-shot ($k=0$) & -- & -- & 0.664 & 0.636 & 0.549\\
+$N=k=5$ & 0.350$\pm$0.131 & 0.170$\pm$0.107 & 0.699$\pm$0.021 & 0.742$\pm$0.009 & 0.293$\pm$0.239\\
+$N=k=10$ & 0.512$\pm$0.031 & 0.324$\pm$0.088 & 0.702$\pm$0.024 & 0.746$\pm$0.016 & 0.607$\pm$0.029\\
+$N=k=20$ & 0.584$\pm$0.030 & 0.505$\pm$0.089 & 0.708$\pm$0.006 & 0.752$\pm$0.004 & 0.629$\pm$0.016\\
+$N=50$ & 0.681$\pm$0.010 & 0.679$\pm$0.014 & -- & -- & --\\
+$N=100$ & 0.749$\pm$0.012 & 0.739$\pm$0.009 & -- & -- & --\\
+$N=100$, RAG $k=5$ & -- & -- & 0.722$\pm$0.009 & 0.753$\pm$0.005 & 0.498$\pm$0.020\\
+$N=100$, RAG $k=20$ & -- & -- & 0.729$\pm$0.004 & 0.770$\pm$0.006 & 0.522$\pm$0.026\\
+$N=250$ & 0.802$\pm$0.013 & 0.809$\pm$0.003 & -- & -- & --\\
+$N=500$ & 0.818$\pm$0.002 & 0.821$\pm$0.006 & -- & -- & --\\
+$N=1000$ & 0.830$\pm$0.008 & 0.841$\pm$0.001 & -- & -- & --\\
+Corpus completo ($N=8323$) & 0.867 & 0.875 & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Con $N\leq20$, Qwen2.5-7B y Llama-3.1-8B obtienen valores de F1 superiores a los modelos ajustados en varias comparaciones. La diferencia es especialmente amplia frente a RoBERTa-BNE con $N=5$. Mistral presenta mayor variabilidad en algunas condiciones y un desempeño inferior al de Qwen y Llama.
+
+Al aumentar el tamaño de entrenamiento, el F1 de BETO y RoBERTa-BNE crece progresivamente. Con $N=50$, ambos modelos ajustados igualan o superan los resultados \textit{zero-shot} de Qwen y Llama. Con $N=100$, alcanzan valores próximos a los mejores resultados de \textit{prompting} aleatorio disponibles para $k=20$. Con $N=250$, los modelos ajustados superan los mejores valores de \textit{prompting} aleatorio incluidos en el experimento. Esta comparación debe interpretarse con cautela, porque no se ejecutó \textit{prompting} aleatorio para $N>20$.
+
+\subsection{Comparaciones pareadas e incertidumbre}
+Las diferencias pareadas se calcularon sobre \texttt{test\_clean}, con intervalos de confianza del 95\,\% y ajuste de Holm para una familia de 84 contrastes. Con $N\leq20$, las diferencias entre BETO y Qwen o Llama son amplias y significativas en varias comparaciones. Frente a Mistral, la evidencia es menos consistente: no todos los contrastes permanecen significativos después del ajuste.
+
+Con $N=100$, las comparaciones entre los modelos ajustados y el \textit{prompting} con RAG presentan diferencias puntuales pequeñas. La ausencia de significación estadística después de Holm no demuestra equivalencia entre los sistemas; indica que, con el diseño y tamaño de prueba utilizados, no se detectó una diferencia concluyente tras corregir por comparaciones múltiples.
+
+\subsection{Variantes de ajuste fino}
+La evaluación de LoRA muestra mejoras puntuales frente al ajuste completo en algunos escenarios con pocos ejemplos. Sin embargo, el protocolo difiere en tasa de aprendizaje, número de pasos y parada temprana. Por tanto, no es posible atribuir esas diferencias exclusivamente al método de adaptación. Además, las corridas de LoRA reportadas no deben confundirse con QLoRA si no se aplicó cuantización de la base.
+
+\begin{table}[t]
+\centering
+\caption{F1 de variantes de ajuste fino sobre \texttt{test\_clean}.}
+\label{tab:lora}
+\small
+\begin{tabular}{llrrr}
+\toprule
+Modelo & $N$ & Completo & LoRA & Pista\\
+\midrule
+BETO & 20 & 0.584 & 0.620 & 0.606\\
+BETO & 100 & 0.749 & 0.773 & 0.751\\
+BETO & 500 & 0.818 & 0.831 & 0.813\\
+RoBERTa-BNE & 20 & 0.505 & 0.569 & 0.546\\
+RoBERTa-BNE & 100 & 0.739 & 0.758 & 0.744\\
+RoBERTa-BNE & 500 & 0.821 & 0.821 & 0.818\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La variante con definiciones adicionales de las categorías (``pista'') no presenta mejoras consistentes después de la corrección por comparaciones múltiples. En consecuencia, los resultados no respaldan que proporcionar esas definiciones explique por sí solo la ventaja observada de los LLM con pocos ejemplos.
+
+\subsection{Resultados por tipo de entidad}
+La Tabla~\ref{tab:perclass} muestra el F1 por categoría con $N=20$. PER es la categoría con mayor F1 en todos los sistemas, mientras que MISC presenta las mayores dificultades.
+
+\begin{table}[t]
+\centering
+\caption{F1 por tipo de entidad con $N=20$ sobre \texttt{test\_clean}.}
+\label{tab:perclass}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Sistema & PER & LOC & ORG & MISC\\
+\midrule
+BETO & 0.812 & 0.590 & 0.552 & 0.047\\
+RoBERTa-BNE & 0.643 & 0.539 & 0.483 & 0.019\\
+Qwen2.5-7B & 0.876 & 0.776 & 0.729 & 0.213\\
+Llama-3.1-8B & 0.938 & 0.809 & 0.752 & 0.263\\
+Mistral-7B & 0.805 & 0.654 & 0.612 & 0.212\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El análisis de errores muestra perfiles diferentes. Los modelos ajustados presentan proporciones relevantes de errores de tipo y de límites, mientras que Qwen y Llama generan más predicciones espurias. Mistral omite una proporción elevada de entidades de referencia, lo que contribuye a su menor desempeño.
+
+\subsection{Calidad de salida y ablaciones}
+Mistral presenta más respuestas con JSON inválido y una mayor proporción de entidades que no pueden alinearse con los tokens de entrada. Esto afecta su F1 medido y debe considerarse al interpretar su comparación con los otros LLM.
+
+En la ablación del prompt de Qwen, retirar las definiciones de las categorías no produce una variación significativa y añadir razonamiento paso a paso tampoco mejora de manera consistente el F1. En la ablación del alineador, las variantes evaluadas producen cambios pequeños respecto al resultado principal, por lo que las conclusiones no parecen depender de una única decisión de alineamiento.
+
+\subsection{Coste computacional}
+La Tabla~\ref{tab:cost} presenta tiempos observados en una NVIDIA RTX 2060 SUPER. La inferencia de los modelos ajustados requiere alrededor de 0.04 segundos por oración, mientras que los LLM presentan latencias superiores. La recuperación de demostraciones aumenta el tiempo de inferencia porque el contexto debe construirse para cada consulta.
+
+\begin{table}[t]
+\centering
+\caption{Coste computacional observado.}
+\label{tab:cost}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Sistema & Entren. (s) & Infer. (s/or.) & Test\\
+\midrule
+BETO, $N=100$ & 441 & 0.042 & 1 min\\
+RoBERTa-BNE, $N=100$ & 316 & 0.042 & 1 min\\
+BETO-LoRA, $N=100$ & 2502 & 0.044 & 1 min\\
+BETO, $N=8323$ & 4494 & 0.042 & 1 min\\
+RoBERTa-BNE, $N=8323$ & 3285 & 0.042 & 1 min\\
+Qwen2.5-7B, $k=0$ & -- & 0.66 & 17 min\\
+Qwen2.5-7B, $k=20$ & -- & 0.78 & 20 min\\
+Qwen2.5-7B + RAG, $k=20$ & -- & 2.12 & 54 min\\
+Llama-3.1-8B, $k=20$ & -- & 0.76 & 19 min\\
+Llama-3.1-8B + RAG, $k=20$ & -- & 2.31 & 59 min\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La frontera de Pareto entre F1 y coste computacional observado está formada por configuraciones de ajuste completo de BETO y RoBERTa-BNE. Esta conclusión se limita a los sistemas y a la definición de coste incluidos en el experimento. No incorpora el coste de anotación de los ejemplos ni el número de inferencias que se realizarían después del entrenamiento.
+
+% ============================================================
+\section{Discusión}
+% ============================================================
+\subsection{Efecto de la cantidad de datos}
+Los resultados respaldan H1 dentro del rango de configuraciones ejecutadas. Con cantidades muy pequeñas de datos, Qwen2.5-7B y Llama-3.1-8B presentan ventajas frente a los modelos ajustados. Al aumentar $N$, el ajuste fino mejora y alcanza o supera los valores de \textit{prompting} disponibles. El punto de cruce no es único: depende del modelo de lenguaje, del número de demostraciones y de si se utiliza recuperación BM25.
+
+La comparación para $N>20$ tiene una limitación importante: no se ejecutó \textit{prompting} aleatorio para esos tamaños. Por tanto, el resultado de $N=250$ se compara con los mejores valores de \textit{prompting} aleatorio disponibles ($k=20$), no con una condición pareada de igual tamaño de entrenamiento. RAG se evaluó en $N=100$ con un conjunto de recuperación de 100 ejemplos, por lo que constituye una condición experimental distinta.
+
+\subsection{Desempeño y coste}
+La latencia de inferencia favorece a los modelos ajustados en el hardware evaluado. Sin embargo, la frontera de Pareto no representa el coste total de un sistema en producción. Si el modelo se utiliza pocas veces, el entrenamiento puede no amortizarse; si se realizan muchas inferencias, la menor latencia puede adquirir mayor importancia. El coste de anotación también puede modificar la decisión, pero no fue cuantificado en este estudio.
+
+Por ello, H2 recibe respaldo únicamente bajo la definición operacional de coste computacional utilizada: tiempo de entrenamiento más una pasada de inferencia sobre el conjunto de prueba. No se establece un umbral universal de $N$ a partir del cual el ajuste fino sea siempre más económico.
+
+\subsection{Errores y diferencias por categoría}
+La ventaja de los LLM con pocos ejemplos se observa en varias categorías, especialmente LOC y ORG, aunque se acompaña de un mayor número de predicciones espurias en algunas configuraciones. Los modelos ajustados, por su parte, presentan dificultades en la delimitación y clasificación de entidades cuando la muestra es reducida. MISC es la categoría más difícil para todos los sistemas.
+
+Una explicación posible es que parte de las predicciones consideradas falsas positivas reflejen diferencias entre las convenciones de anotación del corpus y las decisiones del modelo. Esta posibilidad no fue verificada mediante una revisión manual sistemática y debe tratarse como una hipótesis para trabajo futuro.
+
+\subsection{Limitaciones}
+El estudio presenta las siguientes limitaciones:
+\begin{enumerate}
+  \item Se utiliza un único corpus, de un único idioma y dominio periodístico.
+  \item CoNLL-2002 pudo estar presente en los datos de preentrenamiento de los LLM; la contaminación no se cuantificó.
+  \item Los LLM se evaluaron con cuantización Q4\_K\_M y no se midió el efecto de otras precisiones.
+  \item No se ejecutó \textit{prompting} aleatorio para $N>20$; RAG se limitó a un conjunto de recuperación de 100 ejemplos.
+  \item LoRA y ajuste completo utilizaron protocolos de entrenamiento diferentes, por lo que la comparación no aísla el efecto del método.
+  \item Los hiperparámetros del ajuste completo fueron fijos y no se optimizaron mediante validación para cada tamaño de muestra.
+  \item Se utilizaron tres semillas en las configuraciones con subconjuntos y una sola ejecución con el corpus completo.
+  \item Los tiempos corresponden a una GPU y a condiciones de ejecución específicas; los LLM se evaluaron con una llamada por oración.
+  \item No se estudió sistemáticamente el efecto del orden de las demostraciones.
+\end{enumerate}
+
+% ============================================================
+\section{Conclusiones y trabajo futuro}
+% ============================================================
+Este trabajo comparó el ajuste fino de BETO y RoBERTa-BNE con el \textit{prompting} de Qwen2.5-7B, Llama-3.1-8B y Mistral-7B para NER en español sobre CoNLL-2002. La evaluación principal sobre \texttt{test\_clean} permitió reducir el efecto del solapamiento detectado entre entrenamiento y prueba.
+
+Los resultados muestran que, con $N\leq20$, Qwen2.5-7B y Llama-3.1-8B superan a los modelos ajustados en varias comparaciones. Al aumentar la cantidad de ejemplos, el F1 del \textit{fine-tuning} crece progresivamente y alcanza o supera los resultados de las condiciones de \textit{prompting} evaluadas. Con $N=100$, RAG basado en BM25 obtiene valores próximos a los modelos ajustados, aunque la ausencia de diferencias estadísticamente detectables no demuestra equivalencia entre las estrategias.
+
+La inferencia de los modelos ajustados es considerablemente más rápida en el hardware utilizado. No obstante, el coste inicial de entrenamiento, el volumen de inferencia y la anotación deben considerarse conjuntamente antes de elegir una estrategia. La frontera de Pareto observada respalda el ajuste fino bajo la definición de coste computacional aplicada, pero no permite concluir que sea siempre la alternativa de menor coste total.
+
+Los perfiles de error también difieren: los LLM pueden aprovechar conocimiento previo con pocas demostraciones, pero generan predicciones espurias y pueden presentar problemas de formato; los modelos ajustados muestran dificultades de delimitación y clasificación cuando los datos son escasos. MISC continúa siendo la categoría más compleja.
+
+Como trabajo futuro se propone replicar el estudio en otros corpus y dominios, cuantificar la posible contaminación de los datos de preentrenamiento, comparar distintas precisiones de cuantización, evaluar LoRA y ajuste completo bajo protocolos equivalentes, incorporar el coste de anotación y estudiar distintos volúmenes de inferencia para estimar escenarios de amortización.
+
+% ============================================================
+% Disponibilidad, ética y referencias
+% ============================================================
+\section*{Disponibilidad de datos, código y consideraciones éticas}
+CoNLL-2002 es un corpus público destinado a investigación y no se redistribuye con este trabajo. Las ejecuciones experimentales se registran con información de configuración, semillas y versiones de protocolo. El corpus contiene noticias publicadas; no se añadieron datos personales. No se realizó una auditoría específica de sesgos ni una cuantificación de memorización de los LLM.
+
+\printbibliography[title={Referencias}]
+
+\end{document}
+
+
+
+
+⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮⋮
